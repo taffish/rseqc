@@ -7,8 +7,8 @@ Package identity:
 - name: `rseqc`
 - command: `taf-rseqc`
 - kind: `tool`
-- TAFFISH version: `5.0.4-r1`
-- container image: `ghcr.io/taffish/rseqc:5.0.4-r1`
+- TAFFISH version: `5.0.4-r2`
+- container image: `ghcr.io/taffish/rseqc:5.0.4-r2`
 - upstream package: `RSeQC` 5.0.4 from PyPI
 - default upstream command: `bam_stat.py`
 - supported platforms: `linux/amd64`, `linux/arm64`
@@ -23,7 +23,7 @@ or run the built wrapper directly during development:
 
 ```bash
 taf build
-TAFFISH_CONTAINER_BACKEND=docker target/taf-rseqc-v5.0.4-r1 bam_stat.py -i sample.bam
+TAFFISH_CONTAINER_BACKEND=docker target/taf-rseqc-v5.0.4-r2 bam_stat.py -i sample.bam
 ```
 
 ## Usage
@@ -61,6 +61,8 @@ The image installs all scripts shipped by the upstream RSeQC 5.0.4 source distri
 - single-cell helpers: `sc_bamStat.py`, `sc_editMatrix.py`, `sc_seqLogo.py`, `sc_seqQual.py`
 
 The container also includes `Rscript` for RSeQC plot-generation paths, `htseq-count` for `FPKM-UQ.py`, GNU `awk` for single-cell summary helpers, and Python dependencies including `pysam`, `bx-python`, `numpy`, `pyBigWig`, `matplotlib`, and `logomaker`. `numpy` is kept on the 1.x ABI line so the Debian `pyBigWig` and `HTSeq` helper packages remain compatible on both amd64 and arm64.
+
+The upstream documentation copied into the image is normalized to root-owned files so rootless Podman can pull the image without requiring unusual subuid/subgid mappings.
 
 ## Inputs and outputs
 

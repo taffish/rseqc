@@ -61,13 +61,14 @@ RUN set -eux; \
     curl -fsSL -o rseqc.tar.gz "${RSEQC_SDIST_URL}"; \
     echo "${RSEQC_SDIST_SHA256}  rseqc.tar.gz" | sha256sum -c -; \
     mkdir rseqc-src; \
-    tar -xzf rseqc.tar.gz -C rseqc-src --strip-components=1; \
+    tar --no-same-owner -xzf rseqc.tar.gz -C rseqc-src --strip-components=1; \
     python -m pip install --no-cache-dir --only-binary=:all: --no-build-isolation ./rseqc-src; \
-    install -d /opt/rseqc/share/doc/rseqc /opt/rseqc/share/licenses/rseqc; \
+    install -d /opt/rseqc/share/doc/rseqc/upstream-doc /opt/rseqc/share/licenses/rseqc; \
     install -m 0644 rseqc-src/README.md /opt/rseqc/share/doc/rseqc/README.md; \
     install -m 0644 rseqc-src/PKG-INFO /opt/rseqc/share/doc/rseqc/PKG-INFO; \
-    cp -a rseqc-src/doc /opt/rseqc/share/doc/rseqc/upstream-doc; \
+    cp -R rseqc-src/doc/. /opt/rseqc/share/doc/rseqc/upstream-doc/; \
     install -m 0644 rseqc-src/LICENSE /opt/rseqc/share/licenses/rseqc/LICENSE; \
+    chown -R root:root /opt/rseqc/share/doc/rseqc /opt/rseqc/share/licenses/rseqc; \
     { \
       echo "name=RSeQC"; \
       echo "version=${RSEQC_VERSION}"; \
@@ -76,6 +77,8 @@ RUN set -eux; \
       echo "homepage=https://rseqc.sourceforge.net/"; \
       echo "pypi=https://pypi.org/project/RSeQC/${RSEQC_VERSION}/"; \
     } > /opt/rseqc/share/doc/rseqc/source.txt; \
+    test -z "$(find /opt/rseqc -xdev -uid +65535 -print -quit)"; \
+    test -z "$(find /opt/rseqc -xdev -gid +65535 -print -quit)"; \
     test "$(python -c 'import importlib.metadata; print(importlib.metadata.version("RSeQC"))')" = "${RSEQC_VERSION}"; \
     bam_stat.py --version 2>&1 | grep -Fx "bam_stat.py ${RSEQC_VERSION}" >/dev/null; \
     bam_stat.py --help 2>&1 | grep -F "Summarizing mapping statistics" >/dev/null; \

@@ -1,4 +1,4 @@
-taf-rseqc 5.0.4-r1
+taf-rseqc 5.0.4-r2
 
 TAFFISH wrapper for RSeQC 5.0.4, a Python suite for RNA-seq quality-control
 metrics from SAM/BAM alignments and BED/GTF annotations.
@@ -86,7 +86,7 @@ Boundaries:
   the ucsc-kent app for reproducible BigWig conversion when needed.
 
 Container:
-  image: ghcr.io/taffish/rseqc:5.0.4-r1
+  image: ghcr.io/taffish/rseqc:5.0.4-r2
   platforms: linux/amd64, linux/arm64
 
 Upstream:
