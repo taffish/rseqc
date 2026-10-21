@@ -1,2 +1,40 @@
-<taf-app:container:ghcr.io/taffish/rseqc:5.0.5-r1>
+<shell>
+# Expose verified resources read-only; do not select scientific inputs.
+taf_rseqc_mount() {
+    taf_r_backend="$1"
+    case "${TAFFISH_RSEQC_RESOURCE_AUTO_MOUNT:-1}" in
+        0|false|FALSE|no|NO|off|OFF) printf -- '--env=TAFFISH_ENV=TAFFISH'; return ;;
+        1|true|TRUE|yes|YES|on|ON) ;;
+        *) printf >&2 'taf-rseqc: RESOURCE_AUTO_MOUNT must be 0 or 1\n'; printf -- '--taf-rseqc-invalid-resource'; return ;;
+    esac
+    taf_r_root="${TAFFISH_RSEQC_RESOURCE_PATH:-}"
+    if test "${TAFFISH_RSEQC_RESOURCE_PATH+x}" != x; then
+        for taf_r_path in "${HOME}/.local/share/taffish/resources/rseqc" /usr/local/share/taffish/resources/rseqc /opt/taffish/resources/rseqc; do
+            if test -e "$taf_r_path" || test -L "$taf_r_path"; then taf_r_root="$taf_r_path"; break; fi
+        done
+        if test -z "$taf_r_root"; then printf -- '--env=TAFFISH_ENV=TAFFISH'; return; fi
+    fi
+    taf_r_ok=1
+    if ! test -d "$taf_r_root"; then taf_r_ok=0; else
+        taf_r_root="$(CDPATH= cd "$taf_r_root" && pwd -P)" || taf_r_ok=0
+        case "$taf_r_root" in *:*|*,*) taf_r_ok=0 ;; esac
+        # Use the same isolated validator as the container resource helper.
+        if ! command -v python3 >/dev/null 2>&1; then
+            printf >&2 'taf-rseqc: automatic validation requires host Python 3; disable discovery and verify in the container before a manual bind.\n'
+            taf_r_ok=0
+        elif ! python3 -I -B "::*LOADDIR*::/resource_validation.py" "$taf_r_root"; then
+            taf_r_ok=0
+        fi
+    fi
+    if test "$taf_r_ok" != 1; then
+        printf >&2 'taf-rseqc: invalid/unprepared resource root: %s; verify or choose RESOURCE_PATH; RESOURCE_AUTO_MOUNT=0 disables discovery for setup/manual binds.\n' "$taf_r_root"
+        printf -- '--taf-rseqc-invalid-resource'; return
+    fi
+    if test "$taf_r_backend" = apptainer; then
+        printf -- '--bind=%s:/references:ro' "$taf_r_root"
+    else
+        printf -- '--volume=%s:/references:ro' "$taf_r_root"
+    fi
+}
+<taf-app:container:ghcr.io/taffish/rseqc:5.0.6-r1$@[docker/podman: "$(taf_rseqc_mount docker)"][apptainer: "$(taf_rseqc_mount apptainer)"]>
 bam_stat.py ::*ARGV*::

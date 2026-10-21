@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "members": [
+    {
+      "id": "hg38-gencode-v47",
+      "version": "GENCODE-v47-RSeQC-20241122",
+      "assembly": "GRCh38/hg38",
+      "source": "RSeQC SourceForge BED/Human_Homo_sapiens/hg38_GENCODE_V47.bed.gz",
+      "license": "GENCODE open-access data; retain attribution; original data terms apply. Not the RSeQC software GPL.",
+      "license_urls": [
+        "https://www.gencodegenes.org/pages/data_access.html",
+        "https://www.ebi.ac.uk/about/terms-of-use/",
+        "https://genome.ucsc.edu/license/"
+      ],
+      "files": [
+        {
+          "name": "hg38_GENCODE_V47.bed.gz",
+          "url": "https://downloads.sourceforge.net/project/rseqc/BED/Human_Homo_sapiens/hg38_GENCODE_V47.bed.gz",
+          "sha256": "b7ea3ce216f12af906fcb379186e9be4bb85474f490893c3a8f02e207ebce136",
+          "bytes": 14506262
+        }
+      ]
+    },
+    {
+      "id": "grcm39-gencode-m36",
+      "version": "GENCODE-M36-RSeQC-20241122",
+      "assembly": "GRCm39/mm39",
+      "source": "RSeQC SourceForge BED/Mouse_Mus_musculus/GRCm39_GENCODE_VM36.bed.gz",
+      "license": "GENCODE open-access data; retain attribution; original data terms apply. Not the RSeQC software GPL.",
+      "license_urls": [
+        "https://www.gencodegenes.org/pages/data_access.html",
+        "https://www.ebi.ac.uk/about/terms-of-use/",
+        "https://genome.ucsc.edu/license/"
+      ],
+      "files": [
+        {
+          "name": "GRCm39_GENCODE_VM36.bed.gz",
+          "url": "https://downloads.sourceforge.net/project/rseqc/BED/Mouse_Mus_musculus/GRCm39_GENCODE_VM36.bed.gz",
+          "sha256": "a12dbdbd105fda2ed24ca4d37c34a284752cce436647d82d736055e149676c7d",
+          "bytes": 9357328
+        }
+      ]
+    }
+  ]
+}

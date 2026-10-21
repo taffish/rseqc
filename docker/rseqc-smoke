@@ -1,0 +1,173 @@
+#!/opt/rseqc/venv/bin/python
+"""Independent offline smoke modes; rendering is runtime-only."""
+import argparse
+import hashlib
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def run(*args):
+    result = subprocess.run(args, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    if result.returncode:
+        print("FAIL stage=" + args[0] + " exit=" + str(result.returncode),
+              file=sys.stderr)
+        print(result.stdout[-12000:], file=sys.stderr)
+        raise SystemExit(result.returncode)
+    return result.stdout
+
+
+def contains(text, expected):
+    if expected not in text:
+        raise AssertionError("Missing marker: " + expected + "\n" + text[-8000:])
+
+
+def bam():
+    import pysam
+    header = {"HD": {"VN": "1.6", "SO": "coordinate"},
+              "SQ": [{"SN": "chr1", "LN": 1000}]}
+    with pysam.AlignmentFile("tiny.bam", "wb", header=header) as out:
+        for i in range(4):
+            read = pysam.AlignedSegment()
+            read.query_name = "read" + str(i)
+            read.query_sequence = "ACGT" * 12 + "AC"
+            read.flag = 0
+            read.reference_id = 0
+            read.reference_start = 100 + i
+            read.mapping_quality = 60
+            read.cigar = [(0, 50)]
+            read.query_qualities = pysam.qualitystring_to_array("I" * 50)
+            # Nonconstant, multi-position edits exercise pheatmap's color range.
+            cb, ub = ("AACA", "TTGT") if i < 3 else ("ACAA", "TGTT")
+            read.set_tags([("CR", "AAAA"), ("CB", cb), ("UR", "TTTT"),
+                           ("UB", ub), ("RE", "E"), ("TX", "tx1"), ("xf", 1)])
+            out.write(read)
+    pysam.index("tiny.bam")
+    Path("genes.bed").write_text("chr1\t90\t220\tgene1\t0\t+\t90\t220\t0\t1\t130\t0\n")
+
+
+def fastq():
+    Path("reads.fq").write_text(
+        "@r1\nACGTACGT\n+\nIIIIIIII\n@r2\nACGTTCGT\n+\nHHHHIIII\n"
+        "@r3\nACGTGCGT\n+\nGGGGHHHH\n@r4\nACGTCCGT\n+\nFFFFGGGG\n")
+
+
+def files(*names):
+    for name in names:
+        if not Path(name).is_file() or Path(name).stat().st_size == 0:
+            raise AssertionError("Missing/empty output: " + name)
+
+
+def png(name):
+    files(name)
+    assert Path(name).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def identity():
+    assert importlib.metadata.version("RSeQC") == "5.0.6"
+    for name in ("bam_stat.py", "infer_experiment.py", "sc_seqQual.py", "sc_editMatrix.py"):
+        contains(run(name, "--version"), name + " 5.0.6")
+    contains(run("bam_stat.py", "--help"), "Summarize mapping statistics")
+    contains(run("geneBody_coverage.py", "--help"), "BED12")
+    contains(run("FPKM-UQ.py", "--help"), "--print-htseq-command")
+    contains(run("sc_seqQual.py", "--help"), "--skip-heatmap")
+    contains(run("sc_seqLogo.py", "--help"), "DNA sequence logo")
+    run("Rscript", "-e", 'stopifnot(requireNamespace("pheatmap", quietly=TRUE))')
+    run("htseq-count", "--help")
+    run(sys.executable, "-m", "pip", "check")
+    import qcmodule.heatmap
+    provenance = Path("/opt/rseqc/share/doc/rseqc/heatmap-patch.txt").read_text()
+    digest = hashlib.sha256(Path(qcmodule.heatmap.__file__).read_bytes()).hexdigest()
+    contains(provenance, "patched_heatmap_sha256=" + digest)
+    contains(Path("/opt/rseqc/share/doc/rseqc/source.txt").read_text(),
+             "git_tag_commit=da6e8687f64373fea75fc8a8f79adec9e202acc2")
+
+
+def main(mode):
+    if mode in ("identity", "buildtime"):
+        identity()
+        if mode == "buildtime":
+            bam()
+            contains(run("bam_stat.py", "-i", "tiny.bam"), "Total records:")
+    elif mode == "core":
+        bam()
+        contains(run("bam_stat.py", "-i", "tiny.bam"), "Total records:")
+        contains(run("infer_experiment.py", "-i", "tiny.bam", "-r", "genes.bed",
+                     "-s", "10"), "This is SingleEnd Data")
+        contains(run("read_distribution.py", "-i", "tiny.bam", "-r", "genes.bed"), "Total Reads")
+        Path("genes.gtf").write_text(
+            'chr1\ttaf\texon\t91\t220\t.\t+\t.\tgene_id "gene1"; transcript_id "tx1";\n')
+        Path("genes.info").write_text(
+            "gene_id\tsymbol\tchrom\tstart\tend\tstrand\ttype\tc8\tc9\tc10\texon_length\n"
+            "gene1\tGENE1\tchr1\t91\t220\t+\tprotein_coding\t.\t.\t.\t130\n")
+        run("FPKM-UQ.py", "--bam", "tiny.bam", "--gtf", "genes.gtf",
+            "--info", "genes.info", "-o", "fpkm")
+        files("fpkm.htseq.counts.txt", "fpkm.FPKM-UQ.txt")
+        contains(Path("fpkm.FPKM-UQ.txt").read_text(), "gene1")
+    elif mode == "gc":
+        bam()
+        run("read_GC.py", "-i", "tiny.bam", "-o", "gc")
+        files("gc.GC.xls", "gc.GC_plot.r", "gc.GC_plot.pdf")
+        assert Path("gc.GC_plot.pdf").read_bytes().startswith(b"%PDF")
+    elif mode == "logo":
+        fastq()
+        run("sc_seqLogo.py", "-i", "reads.fq", "--iformat", "fq", "--oformat", "png",
+            "--font-name", "DejaVu Sans", "-n", "4", "-o", "logo")
+        files("logo.count_matrix.csv")
+        png("logo.logo.png")
+        png("logo.logo.mean_centered.png")
+    elif mode == "heatmap":
+        fastq()
+        run("sc_seqQual.py", "-i", "reads.fq", "-o", "qual", "--file-type", "png", "--no-num")
+        png("qual.qual_heatmap.png")
+        run("sc_seqQual.py", "-i", "reads.fq", "-o", "matrix", "--skip-heatmap")
+        for suffix in ("qual_count.csv", "qual_percent.csv"):
+            assert Path("qual." + suffix).read_bytes() == Path("matrix." + suffix).read_bytes()
+        assert not Path("matrix.qual_heatmap.pdf").exists()
+        from qcmodule.heatmap import make_heatmap
+        make_heatmap("qual.qual_percent.csv", "numbers", "png", 12, 10, 45, 6,
+                     "black", log2_scale=True)
+        png("numbers.png")
+        assert b"\\n" not in Path("qual.qual_heatmap.r").read_bytes()
+    elif mode == "edits":
+        bam()
+        run("sc_editMatrix.py", "-i", "tiny.bam", "-o", "edits", "--file-type", "png")
+        files("edits.CB_edits_count.csv", "edits.UMI_edits_count.csv")
+        png("edits.CB_edits_heatmap.png")
+        png("edits.UMI_edits_heatmap.png")
+        run("sc_editMatrix.py", "-i", "tiny.bam", "-o", "matrices", "--skip-heatmap")
+        for suffix in ("CB_edits_count.csv", "UMI_edits_count.csv"):
+            assert Path("edits." + suffix).read_bytes() == Path("matrices." + suffix).read_bytes()
+        contains(run("sc_bamStat.py", "-i", "tiny.bam"), "Total_mapped_reads:")
+        files("All_reads_uniqID.txt", "confident_reads_uniqID.txt")
+    elif mode == "resources":
+        output = run("rseqc-resources", "install", "--member", "hg38-gencode-v47", "--dry-run")
+        info = json.loads(output)
+        assert len(info["members"]) == 1 and info["download_bytes"] > 0
+        assert info["members"][0]["license"]
+        run(sys.executable, "/opt/rseqc/share/tests/test-resources.py",
+            "/opt/rseqc/bin/rseqc-resources")
+    print("PASS " + mode, flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("buildtime", "identity", "core", "gc", "logo",
+                                         "heatmap", "edits", "resources"))
+    parser.add_argument("--output", type=Path, help="preserve outputs in a new directory")
+    args = parser.parse_args()
+    os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
+    if args.output:
+        args.output.mkdir(parents=True, exist_ok=False)
+        os.chdir(args.output)
+        main(args.mode)
+    else:
+        with tempfile.TemporaryDirectory(prefix="taf-rseqc-") as scratch:
+            os.chdir(scratch)
+            os.environ["MPLCONFIGDIR"] = scratch + "/mpl"
+            main(args.mode)
