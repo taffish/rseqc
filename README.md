@@ -1,30 +1,33 @@
-# rseqc
+# RSeQC
 
-TAFFISH wrapper for RSeQC 5.0.6, a Python command suite for RNA-seq quality-control metrics from SAM/BAM alignments and BED/GTF annotations.
+RSeQC reports RNA-seq quality metrics from read alignments and gene annotations.
 
-Package identity:
+> If you use TAFFISH in your research, please [cite the TAFFISH paper](https://doi.org/10.1093/bioinformatics/btag825).
 
-- name: `rseqc`
-- command: `taf-rseqc`
-- kind: `tool`
-- TAFFISH version: `5.0.6-r1`
-- container image: `ghcr.io/taffish/rseqc:5.0.6-r1`
-- upstream package: `RSeQC` 5.0.6 from PyPI
-- default upstream command: `bam_stat.py`
-- supported platforms: `linux/amd64`, `linux/arm64`
+**TAFFISH Tool** · `rseqc` · `5.0.6-r1` · [Upstream](https://rseqc.sourceforge.net/) · [TAFFISH Hub](https://taffish.github.io/en/apps/rseqc/5.0.6-r1/)
+
+**[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
 ## Installation
 
-```bash
-taf install rseqc
+New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
+
+Container platforms: `linux/amd64`, `linux/arm64`.
+
+```sh
+taf update
+taf install rseqc 5.0.6-r1
 ```
 
-or run the built wrapper directly during development:
+## Quick Start
 
-```bash
-taf build
-TAFFISH_CONTAINER_BACKEND=podman target/taf-rseqc-v5.0.6-r1 bam_stat.py -i sample.bam
+Place `sample.bam` in the working directory.
+
+```sh
+taf-rseqc-v5.0.6-r1 bam_stat.py -i sample.bam
 ```
+
+Read the mapping statistics printed by `bam_stat.py`.
 
 ## Usage
 
@@ -49,7 +52,7 @@ taf-rseqc sc_seqQual.py -i reads.fq.gz -o sample.qual --file-type png
 
 `taf-rseqc --help` and `taf-rseqc --version` are TAFFISH wrapper-level options. Use `taf-rseqc bam_stat.py --help`, `taf-rseqc infer_experiment.py --help`, or `taf-rseqc -- --help` for upstream help.
 
-## Upstream patch disclosure
+### Upstream patch disclosure
 
 This is RSeQC 5.0.6 with a maintainer-approved, two-line packaging patch in
 `qcmodule/heatmap.py`: two string separators now generate actual newlines in R
@@ -64,7 +67,60 @@ the patch is at `/opt/rseqc/share/patches/fix-heatmap.py`, and its receipt is at
 the package metadata version 5.0.6. The two affected plotting commands are
 tested with and without heatmaps to compare their numerical CSV output.
 
-## Packaged commands
+### TAFFISH help
+
+```sh
+taf-rseqc-v5.0.6-r1 --help
+```
+
+See [this release on TAFFISH Hub](https://taffish.github.io/en/apps/rseqc/5.0.6-r1/) for the original help and, where available, structured guides, parameters and command previews.
+
+## Inputs and Outputs
+
+Most RSeQC modules consume sorted SAM/BAM files. BAM-based commands commonly expect a `.bai` index next to the BAM file. Annotation-aware modules usually require BED12 gene models; `FPKM-UQ.py` requires a GTF plus a TCGA-style gene information table. Keep BAM, BED/GTF, and output paths under the current working directory or otherwise mounted paths so the container can see them.
+
+Many RSeQC commands write text tables plus an `.r` plotting script and a PDF/PNG/JPEG plot. `sc_seqQual.py` writes quality-count and quality-percentage matrices and, unless `--skip-heatmap` is used, a `pheatmap` figure. The image sets `MPLBACKEND=Agg` for headless Matplotlib use and includes the required R runtime.
+
+## Technical Details
+
+Release: [v5.0.6-r1](https://github.com/taffish/rseqc/tree/v5.0.6-r1) · [Package manifest](https://github.com/taffish/rseqc/blob/296ffec2542e0691d49d1f2893fcca1ddd2fd366/taffish.toml) · Image: `ghcr.io/taffish/rseqc:5.0.6-r1`
+
+<details>
+<summary>Package overview</summary>
+
+TAFFISH wrapper for RSeQC 5.0.6, a Python command suite for RNA-seq quality-control metrics from SAM/BAM alignments and BED/GTF annotations.
+
+Package identity:
+
+- name: `rseqc`
+- command: `taf-rseqc`
+- kind: `tool`
+- TAFFISH version: `5.0.6-r1`
+- container image: `ghcr.io/taffish/rseqc:5.0.6-r1`
+- upstream package: `RSeQC` 5.0.6 from PyPI
+- default upstream command: `bam_stat.py`
+- supported platforms: `linux/amd64`, `linux/arm64`
+
+</details>
+
+<details>
+<summary>Installation notes and alternatives</summary>
+
+```bash
+taf install rseqc
+```
+
+or run the built wrapper directly during development:
+
+```bash
+taf build
+TAFFISH_CONTAINER_BACKEND=podman target/taf-rseqc-v5.0.6-r1 bam_stat.py -i sample.bam
+```
+
+</details>
+
+<details>
+<summary>Packaged commands</summary>
 
 The image installs all scripts shipped by the upstream RSeQC 5.0.6 source distribution:
 
@@ -80,13 +136,10 @@ The container also includes `Rscript` and the R package `pheatmap` for RSeQC plo
 
 The upstream documentation copied into the image is normalized to root-owned files so rootless Podman can pull the image without requiring unusual subuid/subgid mappings.
 
-## Inputs and outputs
+</details>
 
-Most RSeQC modules consume sorted SAM/BAM files. BAM-based commands commonly expect a `.bai` index next to the BAM file. Annotation-aware modules usually require BED12 gene models; `FPKM-UQ.py` requires a GTF plus a TCGA-style gene information table. Keep BAM, BED/GTF, and output paths under the current working directory or otherwise mounted paths so the container can see them.
-
-Many RSeQC commands write text tables plus an `.r` plotting script and a PDF/PNG/JPEG plot. `sc_seqQual.py` writes quality-count and quality-percentage matrices and, unless `--skip-heatmap` is used, a `pheatmap` figure. The image sets `MPLBACKEND=Agg` for headless Matplotlib use and includes the required R runtime.
-
-## Boundaries
+<details>
+<summary>Boundaries</summary>
 
 This app packages the RSeQC command suite and its direct runtime helpers. It does not bundle RNA-seq aligners, reference genomes, gene-model databases, Cell Ranger, samtools, UCSC browser data, or large annotation downloads. Users must provide the appropriate BAM/SAM, BED/GTF, chromosome-size, and gene-information files. Compatible reference annotations remain the user's choice. A separate optional helper can prepare fixed, reusable BED annotations; analysis does not implicitly download them.
 
@@ -100,7 +153,10 @@ uses Apache-2.0. That packaging license does not relicense RSeQC or its
 dependencies, whose original notices remain in the image. Reference-data terms
 are separate from software licensing.
 
-## Backends, plots and operational boundaries
+</details>
+
+<details>
+<summary>Backends, plots and operational boundaries</summary>
 
 Select Docker, Podman or Linux Apptainer with
 `TAFFISH_CONTAINER_BACKEND=docker|podman|apptainer`; installed-user examples
@@ -124,7 +180,10 @@ one-row matrix; a four-row quality matrix was checked with
 These are explicit plotting options, not changes to default upstream algorithms
 or a custom TAFFISH report.
 
-## Optional reusable reference resources
+</details>
+
+<details>
+<summary>Optional reusable reference resources</summary>
 
 The fixed catalog in `docker/resources.json` contains independent compressed BED
 members, not a default database or a mandatory whole-family download:
@@ -185,7 +244,10 @@ analysis receives that explicit BED, not an automatically chosen annotation.
 Shared preparation is resource management, not validation of a real scientific
 dataset.
 
-## Build and validation contract
+</details>
+
+<details>
+<summary>Build and validation contract</summary>
 
 Build from the repository root with `docker build -f docker/Dockerfile .`,
 matching the canonical Action. Its native amd64/arm64 runners are used unchanged.
@@ -206,7 +268,15 @@ binds. Native architecture evidence and backend evidence are separate axes.
 Synthetic BAM/FASTQ tests are software packaging checks, not a full scientific
 correctness benchmark. No release is published by local validation alone.
 
-## Upstream
+</details>
+
+## License and Citation
+
+TAFFISH packaging: `Apache-2.0`.
+
+Upstream license information: GPL-3.0-or-later.
+
+### Upstream
 
 - Homepage and manual: <https://rseqc.sourceforge.net/>
 - Source repository: <https://github.com/liguowang/RSeQC>
@@ -216,3 +286,7 @@ correctness benchmark. No release is published by local validation alone.
 - Source SHA256: `b361a45ef4a9bb90e926d19abc7801b840897ccad4627f41750972d8cf18cad7`
 - Citation: Wang, L., Wang, S., and Li, W. 2012. RSeQC: quality control of RNA-seq experiments. Bioinformatics. DOI: `10.1093/bioinformatics/bts356`; PMID: `22743226`.
 - TIN citation: Wang et al. 2016. Measure transcript integrity using RNA-seq data. BMC Bioinformatics. DOI: `10.1186/s12859-016-0922-z`.
+
+### Citing TAFFISH
+
+Han K et al. [TAFFISH: shell-native command-level reproducibility for bioinformatics](https://doi.org/10.1093/bioinformatics/btag825). *Bioinformatics*. 2026;42(12):btag825.
