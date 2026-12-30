@@ -8,6 +8,17 @@ RSeQC reports RNA-seq quality metrics from read alignments and gene annotations.
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+RSeQC 5.0.6 defaults to `bam_stat.py` for alignment statistics. The suite includes scripts for bulk and single-cell data.
+
+- `infer_experiment.py`, `read_distribution.py`, `geneBody_coverage.py` and `tin.py` assess strand orientation, read distribution, coverage and transcript integrity.
+- Read quality tools include `read_GC.py`, `read_quality.py` and `read_duplication.py`. `junction_annotation.py` and `junction_saturation.py` inspect splice junctions.
+- `sc_bamStat.py`, `sc_editMatrix.py`, `sc_seqLogo.py` and `sc_seqQual.py` handle single-cell data.
+- `bam2wig.py` writes WIG files. Its optional BigWig conversion requires the external UCSC `wigToBigWig` program.
+
+Reference annotations are separate. The `rseqc-resources` helper can install selected BED annotations from local files or by explicit network download.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
